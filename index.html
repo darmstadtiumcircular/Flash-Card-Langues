@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flash Card Langues</title>
+<meta name="theme-color" content="#a8341f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flash Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:wght@400;600&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+body{margin:0}
+/* Layout : réglages en haut, une grande fiche au centre, boîtes de niveau dessous */
+:root{--bg:#eef0f5;--card:#fff;--fg:#1c2233;--mute:#5d6579;--line:#cfd4e0;--accent:#a8341f;--on:#fff;--ok:#1d7a4c;--ko:#b23a2b;
+--body:"Source Sans 3",system-ui,sans-serif;--word:"Literata",Georgia,serif}
+:root[data-lang=it]{--accent:#17704a}:root[data-lang=ru]{--accent:#2d4fa8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12151e;--card:#1c2130;--fg:#e8eaf2;--mute:#9ba3b8;--line:#343b50;--accent:#ff8a70;--on:#12151e;--ok:#5fcf95;--ko:#ff8a7a;color-scheme:dark}
+:root:not([data-theme=light])[data-lang=it]{--accent:#63cf9c}:root:not([data-theme=light])[data-lang=ru]{--accent:#8fabff}}
+:root[data-theme=dark]{--bg:#12151e;--card:#1c2130;--fg:#e8eaf2;--mute:#9ba3b8;--line:#343b50;--accent:#ff8a70;--on:#12151e;--ok:#5fcf95;--ko:#ff8a7a;color-scheme:dark}
+:root[data-theme=dark][data-lang=it]{--accent:#63cf9c}:root[data-theme=dark][data-lang=ru]{--accent:#8fabff}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font:600 26px var(--word);margin:0}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-width:0}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.seg>*{flex-basis:90px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+label select{font-size:16px;color:var(--fg)}
+#card{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:12px;min-height:270px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;overflow-wrap:anywhere}
+#card.tap{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#card.turn{animation:turn .25s ease-out}
+@keyframes turn{from{transform:scaleX(.15)}}
+@media (prefers-reduced-motion:reduce){#card.turn{animation:none}}
+.meta{font-size:13px;color:var(--mute)}
+.word{font:600 clamp(30px,9vw,46px)/1.2 var(--word)}
+.ans{font:400 28px var(--word);color:var(--accent)}
+.hr{width:60px;border-top:2px solid var(--line)}
+.big>button{padding:14px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.ko{color:var(--ko);border-color:var(--ko)}.ok{color:var(--ok);border-color:var(--ok)}
+.good{background:var(--ok)!important;color:var(--bg)!important}.bad{background:var(--ko)!important;color:var(--bg)!important}
+#boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;text-align:center}
+#boxes div{border-bottom:4px solid var(--accent);padding-bottom:4px;font-size:12px;color:var(--mute)}
+#boxes b{display:block;font:600 22px var(--word);color:var(--fg);font-variant-numeric:tabular-nums}
+details{border-top:1px solid var(--line);padding-top:10px}summary{cursor:pointer;font-weight:600}
+details>*+*{margin-top:10px}
+.scroll{overflow-x:auto;max-height:360px}
+table{border-collapse:collapse;width:100%}td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}td button{padding:2px 8px}
+#save{font-size:13px;color:var(--mute);margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Flash Card Langues</h1>
+<div class="row seg" id="langs" role="group" aria-label="Langue"></div>
+<div class="row">
+<label>Mode<select id="mode"></select></label>
+<label>Sens<select id="dir"><option value="fr">Français → langue</option><option value="x">Langue → français</option></select></label>
+<label>Réponse<select id="kind"><option value="flip">Carte à retourner</option><option value="qcm">Choix multiple</option></select></label>
+</div>
+<section id="card" aria-live="polite"></section>
+<div class="row big" id="actions"></div>
+<div id="boxes"></div>
+<details><summary>Voir la liste des mots</summary><div class="scroll"><table id="list"></table></div></details>
+<details id="addBox"><summary>Ajouter un mot</summary>
+<form id="add" class="row"><input id="afr" placeholder="Français" required maxlength="60" aria-label="Mot en français"><input id="aw" placeholder="Traduction" required maxlength="60" aria-label="Traduction"><button>Ajouter</button></form></details>
+<p id="save"></p>
+</main>
+<script>
+const LANGS={es:{n:"Espagnol",v:"es-ES",me:"yo"},it:{n:"Italien",v:"it-IT",me:"io"},ru:{n:"Russe",v:"ru-RU",me:"я"}};
+/* français | espagnol | italien | russe | prononciation (syllabe accentuée en majuscules) */
+const DATA={
+"Salutations et bases":`bonjour|buenos días|buongiorno|здравствуйте|ZDRAST-vouï-tié
+salut|hola|ciao|привет|pri-VIÈTE
+au revoir|adiós|arrivederci|до свидания|da svi-DA-nia
+merci|gracias|grazie|спасибо|spa-SSI-ba
+s'il vous plaît|por favor|per favore|пожалуйста|pa-JAL-sta
+oui|sí|sì|да|da
+non|no|no|нет|niète
+pardon|perdón|scusa|извините|iz-vi-NI-tié
+bonne nuit|buenas noches|buonanotte|спокойной ночи|spa-KOÏ-naï NO-tchi
+à bientôt|hasta pronto|a presto|до скорого|da SKO-ra-va
+comment ça va ?|¿qué tal?|come va?|как дела?|kak dié-LA
+je ne comprends pas|no entiendo|non capisco|я не понимаю|ya nié pa-ni-MA-you
+bienvenue|bienvenido|benvenuto|добро пожаловать|da-BRO pa-JA-la-vate
+enchanté|encantado|piacere|очень приятно|O-tchine pri-YAT-na
+bonne chance|buena suerte|buona fortuna|удачи|ou-DA-tchi
+bon appétit|buen provecho|buon appetito|приятного аппетита|pri-YAT-na-va a-pi-TI-ta
+d'accord|vale|va bene|хорошо|kha-ra-CHO
+peut-être|quizás|forse|может быть|MO-jit byte
+bien sûr|claro|certo|конечно|ka-NIÈCH-na
+pourquoi ?|¿por qué?|perché?|почему?|pa-tchi-MOU
+parce que|porque|perché|потому что|pa-ta-MOU chta
+où ?|¿dónde?|dove?|где?|gdié
+quand ?|¿cuándo?|quando?|когда?|kag-DA
+comment ?|¿cómo?|come?|как?|kak
+qui ?|¿quién?|chi?|кто?|kto
+quoi ?|¿qué?|che cosa?|что?|chto
+ici|aquí|qui|здесь|zdièss
+là-bas|allí|là|там|tam`,
+"Nourriture":`le pain|el pan|il pane|хлеб|khlièp
+l'eau|el agua|l'acqua|вода|va-DA
+le lait|la leche|il latte|молоко|ma-la-KO
+la pomme|la manzana|la mela|яблоко|YA-bla-ka
+la viande|la carne|la carne|мясо|MIA-sa
+le poisson|el pescado|il pesce|рыба|RY-ba
+le fromage|el queso|il formaggio|сыр|syr
+l'œuf|el huevo|l'uovo|яйцо|yeï-TSO
+le vin|el vino|il vino|вино|vi-NO
+le café|el café|il caffè|кофе|KO-fié
+le sel|la sal|il sale|соль|sol
+le sucre|el azúcar|lo zucchero|сахар|SA-khar
+le riz|el arroz|il riso|рис|riss
+les pâtes|la pasta|la pasta|макароны|ma-ka-RO-ny
+la soupe|la sopa|la zuppa|суп|soup
+la salade|la ensalada|l'insalata|салат|sa-LATE
+la pomme de terre|la patata|la patata|картофель|kar-TO-fil
+la tomate|el tomate|il pomodoro|помидор|pa-mi-DOR
+l'oignon|la cebolla|la cipolla|лук|louk
+la carotte|la zanahoria|la carota|морковь|mar-KOF
+la banane|el plátano|la banana|банан|ba-NANE
+l'orange|la naranja|l'arancia|апельсин|a-pil-SINE
+la fraise|la fresa|la fragola|клубника|kloub-NI-ka
+le raisin|la uva|l'uva|виноград|vi-na-GRATE
+le citron|el limón|il limone|лимон|li-MONE
+le poulet|el pollo|il pollo|курица|KOU-ri-tsa
+le beurre|la mantequilla|il burro|масло|MAS-la
+le poivre|la pimienta|il pepe|перец|PIÉ-rits
+le gâteau|el pastel|la torta|торт|tort
+la glace (dessert)|el helado|il gelato|мороженое|ma-RO-ji-na-ié
+la bière|la cerveza|la birra|пиво|PI-va
+le thé|el té|il tè|чай|tchaï
+le jus|el zumo|il succo|сок|sok
+le petit-déjeuner|el desayuno|la colazione|завтрак|ZAF-trak
+le déjeuner|el almuerzo|il pranzo|обед|a-BIÈTE
+le dîner|la cena|la cena|ужин|OU-jine`,
+"Maison":`la maison|la casa|la casa|дом|dom
+la porte|la puerta|la porta|дверь|dvièr
+la fenêtre|la ventana|la finestra|окно|ak-NO
+la table|la mesa|il tavolo|стол|stol
+la chaise|la silla|la sedia|стул|stoul
+le lit|la cama|il letto|кровать|kra-VATE
+la cuisine|la cocina|la cucina|кухня|KOUKH-nia
+la chambre|el dormitorio|la camera da letto|спальня|SPAL-nia
+la clé|la llave|la chiave|ключ|klioutch
+le livre|el libro|il libro|книга|KNI-ga
+le salon|el salón|il soggiorno|гостиная|ga-STI-na-ya
+la salle de bains|el baño|il bagno|ванная|VA-na-ya
+le jardin|el jardín|il giardino|сад|sate
+le mur|la pared|il muro|стена|sti-NA
+le toit|el tejado|il tetto|крыша|KRY-cha
+l'escalier|la escalera|la scala|лестница|LIÈS-ni-tsa
+le miroir|el espejo|lo specchio|зеркало|ZIÈR-ka-la
+la lampe|la lámpara|la lampada|лампа|LAM-pa
+l'armoire|el armario|l'armadio|шкаф|chkaf
+le canapé|el sofá|il divano|диван|di-VANE
+le réfrigérateur|la nevera|il frigorifero|холодильник|kha-la-DIL-nik
+l'assiette|el plato|il piatto|тарелка|ta-RIÈL-ka
+le verre|el vaso|il bicchiere|стакан|sta-KANE
+la fourchette|el tenedor|la forchetta|вилка|VIL-ka
+le couteau|el cuchillo|il coltello|нож|noch
+la cuillère|la cuchara|il cucchiaio|ложка|LOCH-ka`,
+"Voyage":`la gare|la estación|la stazione|вокзал|vak-ZAL
+l'aéroport|el aeropuerto|l'aeroporto|аэропорт|a-è-ra-PORT
+le billet|el billete|il biglietto|билет|bi-LIÈTE
+le train|el tren|il treno|поезд|PO-iste
+la voiture|el coche|la macchina|машина|ma-CHY-na
+l'hôtel|el hotel|l'albergo|гостиница|ga-STI-ni-tsa
+la rue|la calle|la strada|улица|OU-li-tsa
+la ville|la ciudad|la città|город|GO-rat
+la plage|la playa|la spiaggia|пляж|pliach
+à gauche|a la izquierda|a sinistra|налево|na-LIÉ-va
+à droite|a la derecha|a destra|направо|na-PRA-va
+combien ça coûte ?|¿cuánto cuesta?|quanto costa?|сколько стоит?|SKOL-ka STO-it
+l'avion|el avión|l'aereo|самолёт|sa-ma-LIOTE
+le bateau|el barco|la nave|корабль|ka-RABL
+le vélo|la bicicleta|la bicicletta|велосипед|vi-la-si-PIÈTE
+la valise|la maleta|la valigia|чемодан|tchi-ma-DANE
+le passeport|el pasaporte|il passaporto|паспорт|PAS-part
+la carte (plan)|el mapa|la mappa|карта|KAR-ta
+le pont|el puente|il ponte|мост|most
+la place (en ville)|la plaza|la piazza|площадь|PLO-chtchite
+le musée|el museo|il museo|музей|mou-ZIÈÏ
+l'église|la iglesia|la chiesa|церковь|TSÈR-kaf
+le magasin|la tienda|il negozio|магазин|ma-ga-ZINE
+le marché|el mercado|il mercato|рынок|RY-nak
+la banque|el banco|la banca|банк|bank
+la pharmacie|la farmacia|la farmacia|аптека|ap-TIÉ-ka
+l'hôpital|el hospital|l'ospedale|больница|bal-NI-tsa
+l'argent (monnaie)|el dinero|i soldi|деньги|DIÈN-gui
+tout droit|todo recto|sempre dritto|прямо|PRIA-ma
+près|cerca|vicino|близко|BLISS-ka
+loin|lejos|lontano|далеко|da-li-KO`,
+"Famille":`la mère|la madre|la madre|мать|mate
+le père|el padre|il padre|отец|a-TIÈTS
+le frère|el hermano|il fratello|брат|brate
+la sœur|la hermana|la sorella|сестра|sis-TRA
+le fils|el hijo|il figlio|сын|syne
+la fille (enfant)|la hija|la figlia|дочь|dotch
+le grand-père|el abuelo|il nonno|дедушка|DIÉ-douch-ka
+la grand-mère|la abuela|la nonna|бабушка|BA-bouch-ka
+l'ami|el amigo|l'amico|друг|drouk
+l'enfant|el niño|il bambino|ребёнок|ri-BIO-nak
+les parents|los padres|i genitori|родители|ra-DI-ti-li
+le mari|el marido|il marito|муж|mouch
+la femme (épouse)|la esposa|la moglie|жена|ji-NA
+l'oncle|el tío|lo zio|дядя|DIA-dia
+la tante|la tía|la zia|тётя|TIO-tia
+l'homme|el hombre|l'uomo|мужчина|mouch-TCHI-na
+la femme|la mujer|la donna|женщина|JÈN-chtchi-na
+le garçon|el chico|il ragazzo|мальчик|MAL-tchik
+la jeune fille|la chica|la ragazza|девочка|DIÉ-vatch-ka
+le voisin|el vecino|il vicino|сосед|sa-SSIÈTE`,
+"Temps":`aujourd'hui|hoy|oggi|сегодня|si-VOD-nia
+demain|mañana|domani|завтра|ZAF-tra
+hier|ayer|ieri|вчера|ftchi-RA
+maintenant|ahora|adesso|сейчас|si-TCHASS
+le jour|el día|il giorno|день|dièn
+la nuit|la noche|la notte|ночь|notch
+la semaine|la semana|la settimana|неделя|ni-DIÉ-lia
+le mois|el mes|il mese|месяц|MIÉ-sits
+l'année|el año|l'anno|год|gote
+le matin|la mañana|la mattina|утро|OU-tra
+le soir|la tarde|la sera|вечер|VIÉ-tchir
+l'heure|la hora|l'ora|час|tchass
+la minute|el minuto|il minuto|минута|mi-NOU-ta
+lundi|el lunes|lunedì|понедельник|pa-ni-DIÈL-nik
+mardi|el martes|martedì|вторник|FTOR-nik
+mercredi|el miércoles|mercoledì|среда|sri-DA
+jeudi|el jueves|giovedì|четверг|tchit-VIÈRK
+vendredi|el viernes|venerdì|пятница|PIAT-ni-tsa
+samedi|el sábado|sabato|суббота|sou-BO-ta
+dimanche|el domingo|domenica|воскресенье|vas-kri-SIÈ-nié
+le printemps|la primavera|la primavera|весна|vis-NA
+l'été|el verano|l'estate|лето|LIÉ-ta
+l'automne|el otoño|l'autunno|осень|O-sine
+l'hiver|el invierno|l'inverno|зима|zi-MA
+toujours|siempre|sempre|всегда|fsig-DA
+jamais|nunca|mai|никогда|ni-kag-DA
+souvent|a menudo|spesso|часто|TCHAS-ta
+tôt|temprano|presto|рано|RA-na
+tard|tarde|tardi|поздно|POZ-na`,
+"Adjectifs":`grand|grande|grande|большой|bal-CHOÏ
+petit|pequeño|piccolo|маленький|MA-lin-ki
+bon|bueno|buono|хороший|kha-RO-chi
+mauvais|malo|cattivo|плохой|pla-KHOÏ
+nouveau|nuevo|nuovo|новый|NO-vy
+vieux|viejo|vecchio|старый|STA-ry
+chaud|caliente|caldo|горячий|ga-RIA-tchi
+froid|frío|freddo|холодный|kha-LOD-ny
+beau|bonito|bello|красивый|kra-SSI-vy
+cher|caro|caro|дорогой|da-ra-GOÏ
+long|largo|lungo|длинный|DLI-ny
+court|corto|corto|короткий|ka-ROT-ki
+facile|fácil|facile|лёгкий|LIOKH-ki
+difficile|difícil|difficile|трудный|TROUD-ny
+rapide|rápido|veloce|быстрый|BYS-try
+lent|lento|lento|медленный|MIÈD-li-ny
+heureux|feliz|felice|счастливый|chtchis-LI-vy
+triste|triste|triste|грустный|GROUS-ny
+fort|fuerte|forte|сильный|SIL-ny
+faible|débil|debole|слабый|SLA-by
+propre|limpio|pulito|чистый|TCHIS-ty
+sale|sucio|sporco|грязный|GRIAZ-ny
+plein|lleno|pieno|полный|POL-ny
+vide|vacío|vuoto|пустой|pous-TOÏ
+jeune|joven|giovane|молодой|ma-la-DOÏ
+fatigué|cansado|stanco|усталый|ous-TA-ly`,
+"Corps et santé":`la tête|la cabeza|la testa|голова|ga-la-VA
+les cheveux|el pelo|i capelli|волосы|VO-la-sy
+l'œil|el ojo|l'occhio|глаз|glass
+l'oreille|la oreja|l'orecchio|ухо|OU-kha
+le nez|la nariz|il naso|нос|noss
+la bouche|la boca|la bocca|рот|rote
+la dent|el diente|il dente|зуб|zoup
+la main|la mano|la mano|рука|rou-KA
+le doigt|el dedo|il dito|палец|PA-lits
+la jambe|la pierna|la gamba|нога|na-GA
+le dos|la espalda|la schiena|спина|spi-NA
+le ventre|la barriga|la pancia|живот|ji-VOTE
+le cœur|el corazón|il cuore|сердце|SIÈR-tsé
+le médecin|el médico|il medico|врач|vratch
+la maladie|la enfermedad|la malattia|болезнь|ba-LIÈZN
+la douleur|el dolor|il dolore|боль|bol
+la fièvre|la fiebre|la febbre|температура|tim-pi-ra-TOU-ra
+le médicament|el medicamento|la medicina|лекарство|li-KAR-stva`,
+"Animaux et nature":`le chien|el perro|il cane|собака|sa-BA-ka
+le chat|el gato|il gatto|кошка|KOCH-ka
+le cheval|el caballo|il cavallo|лошадь|LO-chate
+la vache|la vaca|la mucca|корова|ka-RO-va
+l'oiseau|el pájaro|l'uccello|птица|PTI-tsa
+l'ours|el oso|l'orso|медведь|mid-VIÈTE
+le loup|el lobo|il lupo|волк|volk
+la souris|el ratón|il topo|мышь|mych
+l'arbre|el árbol|l'albero|дерево|DIÉ-ri-va
+la fleur|la flor|il fiore|цветок|tsvi-TOK
+la forêt|el bosque|il bosco|лес|lièss
+la montagne|la montaña|la montagna|гора|ga-RA
+la rivière|el río|il fiume|река|ri-KA
+la mer|el mar|il mare|море|MO-rié
+le lac|el lago|il lago|озеро|O-zi-ra
+le ciel|el cielo|il cielo|небо|NIÉ-ba
+le soleil|el sol|il sole|солнце|SON-tsé
+la lune|la luna|la luna|луна|lou-NA
+l'étoile|la estrella|la stella|звезда|zviz-DA
+la pluie|la lluvia|la pioggia|дождь|dochte
+la neige|la nieve|la neve|снег|sniék
+le vent|el viento|il vento|ветер|VIÉ-tir`,
+"Vêtements":`la chemise|la camisa|la camicia|рубашка|rou-BACH-ka
+le pantalon|los pantalones|i pantaloni|брюки|BRIOU-ki
+la robe|el vestido|il vestito|платье|PLA-tié
+la jupe|la falda|la gonna|юбка|YOUP-ka
+la veste|la chaqueta|la giacca|куртка|KOURT-ka
+le manteau|el abrigo|il cappotto|пальто|pal-TO
+les chaussures|los zapatos|le scarpe|туфли|TOU-fli
+les chaussettes|los calcetines|i calzini|носки|nas-KI
+le chapeau|el sombrero|il cappello|шляпа|CHLIA-pa
+les gants|los guantes|i guanti|перчатки|pir-TCHAT-ki
+l'écharpe|la bufanda|la sciarpa|шарф|charf
+le sac|el bolso|la borsa|сумка|SOUM-ka`,
+"Couleurs et nombres":`rouge|rojo|rosso|красный|KRAS-ny
+bleu|azul|blu|синий|SI-ni
+vert|verde|verde|зелёный|zi-LIO-ny
+jaune|amarillo|giallo|жёлтый|JOL-ty
+noir|negro|nero|чёрный|TCHOR-ny
+blanc|blanco|bianco|белый|BIÉ-ly
+gris|gris|grigio|серый|SIÉ-ry
+un|uno|uno|один|a-DINE
+deux|dos|due|два|dva
+trois|tres|tre|три|tri
+quatre|cuatro|quattro|четыре|tchi-TY-rié
+cinq|cinco|cinque|пять|piate
+six|seis|sei|шесть|chèste
+sept|siete|sette|семь|sièm
+huit|ocho|otto|восемь|VO-sim
+neuf (9)|nueve|nove|девять|DIÉ-vite
+dix|diez|dieci|десять|DIÉ-site
+vingt|veinte|venti|двадцать|DVA-tsate
+cent|cien|cento|сто|sto
+mille|mil|mille|тысяча|TY-si-tcha`,
+"École et travail":`l'école|la escuela|la scuola|школа|CHKO-la
+l'université|la universidad|l'università|университет|ou-ni-vir-si-TIÈTE
+le professeur|el profesor|il professore|учитель|ou-TCHI-til
+l'étudiant|el estudiante|lo studente|студент|stou-DIÈNTE
+la leçon|la lección|la lezione|урок|ou-ROK
+le stylo|el bolígrafo|la penna|ручка|ROUTCH-ka
+le papier|el papel|la carta|бумага|bou-MA-ga
+la question|la pregunta|la domanda|вопрос|va-PROSS
+la réponse|la respuesta|la risposta|ответ|at-VIÈTE
+le mot|la palabra|la parola|слово|SLO-va
+le travail|el trabajo|il lavoro|работа|ra-BO-ta
+le bureau (lieu)|la oficina|l'ufficio|офис|O-fiss
+l'ordinateur|el ordenador|il computer|компьютер|kam-PIOU-tèr
+le téléphone|el teléfono|il telefono|телефон|ti-li-FONE`
+};
+/* verbes : français | es | es (je) | it | it (je) | ru | prononciation | ru (je) */
+const VERBS=`être|ser|soy|essere|sono|быть|byte|—
+avoir|tener|tengo|avere|ho|иметь|i-MIÈTE|имею
+aller|ir|voy|andare|vado|идти|it-TI|иду
+faire|hacer|hago|fare|faccio|делать|DIÉ-late|делаю
+dire|decir|digo|dire|dico|говорить|ga-va-RITE|говорю
+pouvoir|poder|puedo|potere|posso|мочь|motch|могу
+vouloir|querer|quiero|volere|voglio|хотеть|kha-TIÈTE|хочу
+savoir|saber|sé|sapere|so|знать|znate|знаю
+voir|ver|veo|vedere|vedo|видеть|VI-dite|вижу
+venir|venir|vengo|venire|vengo|приходить|pri-kha-DITE|прихожу
+manger|comer|como|mangiare|mangio|есть|yèste|ем
+boire|beber|bebo|bere|bevo|пить|pite|пью
+parler (une langue)|hablar|hablo|parlare|parlo|разговаривать|raz-ga-VA-ri-vate|разговариваю
+dormir|dormir|duermo|dormire|dormo|спать|spate|сплю
+lire|leer|leo|leggere|leggo|читать|tchi-TATE|читаю
+écrire|escribir|escribo|scrivere|scrivo|писать|pi-SATE|пишу
+prendre|tomar|tomo|prendere|prendo|брать|brate|беру
+donner|dar|doy|dare|do|давать|da-VATE|даю
+travailler|trabajar|trabajo|lavorare|lavoro|работать|ra-BO-tate|работаю
+vivre|vivir|vivo|vivere|vivo|жить|jyte|живу
+aimer|amar|amo|amare|amo|любить|liou-BITE|люблю
+acheter|comprar|compro|comprare|compro|покупать|pa-kou-PATE|покупаю
+comprendre|entender|entiendo|capire|capisco|понимать|pa-ni-MATE|понимаю
+partir|salir|salgo|partire|parto|уходить|ou-kha-DITE|ухожу
+ouvrir|abrir|abro|aprire|apro|открывать|at-kry-VATE|открываю
+fermer|cerrar|cierro|chiudere|chiudo|закрывать|za-kry-VATE|закрываю
+chercher|buscar|busco|cercare|cerco|искать|is-KATE|ищу
+trouver|encontrar|encuentro|trovare|trovo|находить|na-kha-DITE|нахожу
+attendre|esperar|espero|aspettare|aspetto|ждать|jdate|жду
+écouter|escuchar|escucho|ascoltare|ascolto|слушать|SLOU-chate|слушаю
+regarder|mirar|miro|guardare|guardo|смотреть|sma-TRIÈTE|смотрю
+jouer|jugar|juego|giocare|gioco|играть|i-GRATE|играю
+chanter|cantar|canto|cantare|canto|петь|piète|пою
+danser|bailar|bailo|ballare|ballo|танцевать|tan-tsy-VATE|танцую
+courir|correr|corro|correre|corro|бегать|BIÉ-gate|бегаю
+marcher|caminar|camino|camminare|cammino|ходить|kha-DITE|хожу
+nager|nadar|nado|nuotare|nuoto|плавать|PLA-vate|плаваю
+cuisiner|cocinar|cocino|cucinare|cucino|готовить|ga-TO-vite|готовлю
+payer|pagar|pago|pagare|pago|платить|pla-TITE|плачу
+vendre|vender|vendo|vendere|vendo|продавать|pra-da-VATE|продаю
+apprendre|aprender|aprendo|imparare|imparo|учить|ou-TCHITE|учу
+penser|pensar|pienso|pensare|penso|думать|DOU-mate|думаю
+demander|preguntar|pregunto|chiedere|chiedo|спрашивать|SPRA-chi-vate|спрашиваю
+répondre|responder|respondo|rispondere|rispondo|отвечать|at-vi-TCHATE|отвечаю
+aider|ayudar|ayudo|aiutare|aiuto|помогать|pa-ma-GATE|помогаю
+commencer|empezar|empiezo|cominciare|comincio|начинать|na-tchi-NATE|начинаю
+finir|terminar|termino|finire|finisco|заканчивать|za-KAN-tchi-vate|заканчиваю
+appeler|llamar|llamo|chiamare|chiamo|звать|zvate|зову
+rire|reír|río|ridere|rido|смеяться|smi-YA-tsa|смеюсь
+pleurer|llorar|lloro|piangere|piango|плакать|PLA-kate|плачу`;
+
+const col={es:1,it:2,ru:3};
+function words(l){
+  const out=[];
+  for(const[c,t]of Object.entries(DATA))for(const line of t.split("\n")){const f=line.split("|");out.push({id:f[0],c,fr:f[0],w:f[col[l]],p:l==="ru"?f[4]:""})}
+  for(const line of VERBS.split("\n")){const f=line.split("|");const[w,me]={es:[f[1],f[2]],it:[f[3],f[4]],ru:[f[5],f[7]]}[l];out.push({id:"v:"+f[0],c:"Verbes",fr:f[0],w,p:l==="ru"?f[6]:"",me})}
+  for(const[id,x]of Object.entries(state[l].c))if(!x.x)out.push({id,c:"Mes mots",fr:x.fr,w:x.w,p:""});
+  return out;
+}
+const $=s=>document.querySelector(s);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,fn,cls)=>{const b=el("button",text,cls);b.type="button";b.onclick=fn;return b};
+const LEVELS=["Nouveau","À revoir","En cours","Acquis","Solide","Maîtrisé"];
+const WAIT=[0,0,1,3,7,21], DAY=864e5, KEY="flashcards-v1";
+const blank=()=>({p:{},c:{}});
+let state={es:blank(),it:blank(),ru:blank()}, lang="es";
+let queue=[],cur=null,shown=false,picked=null,total=0,done=0,right=0;
+
+/* fusion : la réponse la plus récente de chaque mot l'emporte */
+function merge(l,d){
+  if(!d)return;
+  for(const[k,v]of Object.entries(d.p||{}))if(!state[l].p[k]||v[2]>state[l].p[k][2])state[l].p[k]=[...v];
+  for(const[k,v]of Object.entries(d.c||{}))if(!state[l].c[k]||v.x)state[l].c[k]={...v};
+}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)for(const l in LANGS)merge(l,s[l])}catch(e){}
+let col_=null,timers={},chain=Promise.resolve();
+const note=t=>$("#save").textContent=t;
+function save(l){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(!col_)return;
+  clearTimeout(timers[l]);
+  timers[l]=setTimeout(()=>{chain=chain.then(()=>col_.doc(l).set(JSON.parse(JSON.stringify(state[l])))).then(()=>note("Progression enregistrée sur votre compte."),()=>note("Enregistrement en ligne impossible, progression gardée dans ce navigateur."))},600);
+}
+async function connect(){
+  note("Progression gardée dans ce navigateur.");
+  try{
+    const db=await window.claude?.use("db"),user=await window.claude?.use("user");
+    const id=await user?.id();if(!db||!id)return;
+    const c=db.collection("data/users/"+id);
+    for(const l in LANGS){const s=await c.doc(l).get();if(s.exists)merge(l,s.data())}
+    col_=c;for(const l in LANGS)if(Object.keys(state[l].p).length||Object.keys(state[l].c).length)save(l);
+    note("Progression enregistrée sur votre compte.");
+    if(done===0&&!shown)start();else stats();
+  }catch(e){note("Sauvegarde en ligne indisponible, progression gardée dans ce navigateur.")}
+}
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pool=()=>{const m=$("#mode").value;return words(lang).filter(w=>m==="Général"||w.c===m)};
+function start(){
+  const now=Date.now(),all=shuffle(pool()),p=state[lang].p;
+  const due=all.filter(w=>p[w.id]&&p[w.id][1]<=now).sort((a,b)=>p[a.id][0]-p[b.id][0]);
+  const fresh=all.filter(w=>!p[w.id]);
+  const later=all.filter(w=>p[w.id]&&p[w.id][1]>now).sort((a,b)=>p[a.id][1]-p[b.id][1]);
+  queue=[...due,...fresh,...later].slice(0,15);total=queue.length;done=right=0;next();
+}
+function next(){cur=queue.shift()||null;shown=false;picked=null;if(cur&&$("#kind").value==="qcm")cur.opts=options(cur);render()}
+function options(w){
+  const k=$("#dir").value==="fr"?"w":"fr",verb=w.c==="Verbes";
+  const others=shuffle(words(lang).filter(o=>o[k]!==w[k]&&(o.c==="Verbes")===verb));
+  return shuffle([w[k],...new Set(others.map(o=>o[k]))].slice(0,4));
+}
+function grade(ok){
+  const old=state[lang].p[cur.id]?.[0]||0,box=ok?Math.min(5,Math.max(2,old+1)):1;
+  state[lang].p[cur.id]=[box,Date.now()+WAIT[box]*DAY,Date.now()];
+  if(!cur.again){done++;if(ok)right++}
+  if(!ok){cur.again=true;queue.push(cur)}else if(cur.again)cur.again=false;
+  save(lang);stats();
+}
+function say(t){const u=new SpeechSynthesisUtterance(t);u.lang=LANGS[lang].v;u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function render(){
+  const card=$("#card"),act=$("#actions");card.textContent="";card.classList.toggle("tap",!!cur&&$("#kind").value==="flip");act.textContent="";stats();
+  if(!cur){
+    if(!total){card.append(el("div","Aucun mot ici pour l'instant. Ajoutez-en un avec « Ajouter un mot » plus bas."));return}
+    card.append(el("div","Série terminée","word"),el("div",`${right} sur ${total} du premier coup`));
+    act.append(btn("Nouvelle série",start,"primary"));return;
+  }
+  const toX=$("#dir").value==="fr",qcm=$("#kind").value==="qcm";
+  card.append(el("div",`${cur.c} · ${done} / ${total} · ${LEVELS[state[lang].p[cur.id]?.[0]||0]}`,"meta"));
+  const q=el("div",toX?cur.fr:cur.w,"word");if(!toX)q.lang=lang;card.append(q);
+  const listen=()=>{if("speechSynthesis"in window)card.append(btn("Écouter",()=>say(cur.w)))};
+  if(!toX){if(cur.p)card.append(el("div",cur.p,"meta"));listen()}
+  if(shown){
+    card.append(el("div",null,"hr"));
+    const a=el("div",toX?cur.w:cur.fr,"ans");card.append(a);
+    if(toX){a.lang=lang;if(cur.p)card.append(el("div",cur.p,"meta"));listen()}
+    if(cur.me&&cur.me!=="—")card.append(el("div",`Présent : ${LANGS[lang].me} ${cur.me}`));
+  }
+  if(!qcm)card.append(el("div",shown?"Touchez la carte pour cacher la réponse":"Touchez la carte pour la retourner","meta"));
+  if(qcm){
+    const good=toX?cur.w:cur.fr;
+    for(const o of cur.opts){
+      const b=btn(o,()=>{picked=o;shown=true;grade(o===good);render()},shown?(o===good?"good":o===picked?"bad":""):"");
+      b.disabled=shown;act.append(b);
+    }
+    if(shown){const n=btn("Mot suivant",next,"primary");n.style.flexBasis="100%";act.append(n);n.focus()}
+  }else if(!shown)act.append(btn("Retourner la carte",flip,"primary"));
+  else act.append(btn("À revoir",()=>{grade(false);next()},"ko"),btn("Je savais",()=>{grade(true);next()},"ok"));
+}
+function flip(){
+  shown=!shown;render();
+  const c=$("#card");c.classList.remove("turn");void c.offsetWidth;c.classList.add("turn");
+}
+$("#card").onclick=e=>{if(cur&&$("#kind").value==="flip"&&!e.target.closest("button"))flip()};
+function stats(){
+  const list=pool(),n=[0,0,0,0,0,0];list.forEach(w=>n[state[lang].p[w.id]?.[0]||0]++);
+  const b=$("#boxes");b.textContent="";
+  n.forEach((v,i)=>{const d=el("div");d.append(el("b",v),document.createTextNode(LEVELS[i]));b.append(d)});
+  const t=$("#list");t.textContent="";
+  for(const w of list){
+    const tr=el("tr"),x=el("td",w.w);x.lang=lang;
+    tr.append(el("td",w.fr),x,el("td",LEVELS[state[lang].p[w.id]?.[0]||0],"meta"));
+    if(w.c==="Mes mots"){const td=el("td");td.append(btn("Retirer",()=>{state[lang].c[w.id].x=1;save(lang);start()}));tr.append(td)}
+    t.append(tr);
+  }
+}
+function setLang(l){
+  lang=l;document.documentElement.dataset.lang=l;
+  for(const b of $("#langs").children)b.setAttribute("aria-pressed",b.dataset.l===l);
+  $("#aw").placeholder="En "+LANGS[l].n.toLowerCase();start();
+}
+for(const[l,v]of Object.entries(LANGS)){const b=btn(v.n,()=>setLang(l));b.dataset.l=l;$("#langs").append(b)}
+for(const m of["Général","Verbes",...Object.keys(DATA),"Mes mots"])$("#mode").append(el("option",m));
+$("#mode").onchange=$("#dir").onchange=$("#kind").onchange=start;
+$("#add").onsubmit=e=>{
+  e.preventDefault();const fr=$("#afr").value.trim(),w=$("#aw").value.trim();if(!fr||!w)return;
+  state[lang].c["c"+Date.now()]={fr,w};save(lang);e.target.reset();
+  if($("#mode").value==="Mes mots")start();else stats();
+};
+setLang("es");connect();
+</script>
+<script>
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>

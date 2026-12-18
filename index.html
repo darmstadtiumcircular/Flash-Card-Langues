@@ -57,23 +57,101 @@ details>*+*{margin-top:10px}
 .scroll{overflow-x:auto;max-height:360px}
 table{border-collapse:collapse;width:100%}td{padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}td button{padding:2px 8px}
 #save{font-size:13px;color:var(--mute);margin:0}
+@media(prefers-color-scheme:light){
+ :root{--bg:#f7f5ef;--fg:#202e3a;--mute:#59636b;--line:#deded7;--accent:#ac4026;--card:#fffefa}
+}
+main{max-width:760px;gap:18px}
+header,.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{display:flex;gap:10px;align-items:center;letter-spacing:-.7px}
+svg{color:var(--accent);flex:none}
+button,select,input,textarea{border-radius:12px}
+button{overflow-wrap:anywhere}
+button:hover:enabled{filter:brightness(.94)}
+#langs{background:color-mix(in srgb,var(--fg) 6%,transparent);padding:5px;border-radius:16px;gap:2px}
+#langs button{background:transparent;border:0;color:var(--mute);flex:1 1 0;padding:10px 0}
+#langs button[aria-pressed=true]{background:var(--card);color:var(--accent);box-shadow:0 2px 6px #0001}
+#langs button:before{content:"";display:inline-block;width:20px;height:14px;border-radius:3px;box-shadow:0 0 0 1px #0001;vertical-align:-1px;margin-right:8px;background:linear-gradient(#c43332 25%,#ffca44 25% 75%,#c43332 75%)}
+#langs [data-l=it]:before{background:linear-gradient(90deg,#23865a 33%,white 33% 67%,#d14039 67%)}
+#langs [data-l=ru]:before{background:linear-gradient(white 33%,#2457ac 33% 67%,#d14039 67%)}
+.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{font-weight:600;min-width:0}
+select,input,textarea{font:400 16px/1.45 var(--body);color:var(--fg);width:100%;padding:10px;background:var(--card);border:1px solid var(--line)}
+.between{font-size:14px;font-weight:600}
+progress{accent-color:var(--accent);height:9px;flex:1;min-width:0}
+#card{position:relative;isolation:isolate;border:1px solid var(--line);border-radius:22px;box-shadow:0 5px 0 var(--card),0 6px 0 var(--line),0 10px 24px #2426160b;min-height:290px;overflow:hidden;padding:32px 18px 48px;gap:16px}
+#card svg{height:auto;position:absolute;bottom:0;width:100%;z-index:-1;pointer-events:none}
+#card .badge{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card));border-radius:18px;font-size:14px;padding:5px 14px;font-weight:600}
+#actions{margin-top:5px}
+#actions:empty{display:none}
+#boxes{background:var(--card);border-radius:16px;padding:16px 8px;border:1px solid var(--line);gap:0}
+#boxes div{padding:0;border:0}
+#boxes div+div{border-left:1px solid var(--line)}
+#boxes b{font:600 21px var(--body)}
+#boxes div:first-child b{color:var(--accent)}
+dialog{background:var(--card);color:var(--fg);width:min(510px,94%);border:none;padding:24px;border-radius:20px;box-shadow:0 18px 70px #0002}
+dialog::backdrop{background:#121c2a88}
+dialog form{display:grid;gap:16px}
+h2{font:600 22px var(--word);margin:0}
+#close{border:0;font-size:24px;padding:2px 10px}
+textarea{resize:vertical}
+[hidden]{display:none!important}
+#preview{max-height:150px;overflow:auto;overflow-wrap:anywhere;font-size:14px}
+#preview div{border-top:1px solid var(--line);padding:5px}
+.error{color:var(--ko)}
+#result{color:var(--ok);font-weight:600}
+#result:empty,#preview:empty,#report:empty{display:none}
+button:disabled{opacity:.65;cursor:default}
+@media(max-width:600px){
+ main{gap:14px}
+ h1{font-size:19px;gap:5px}
+ h1 svg{width:26px}
+ header button{padding:10px;font-size:14px}
+ .settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .settings label:first-child{grid-column:span 2}
+ select{font-size:16px;padding:9px 4px}
+ #langs button{font-size:14px}
+ #langs button:before{margin-right:4px;width:16px;height:11px}
+ #boxes{grid-template-columns:repeat(3,1fr);row-gap:14px}
+ #boxes div:nth-child(4){border:none}
+ #card{min-height:232px}
+ dialog{padding:16px}
+}
 </style>
 </head>
 <body>
 <main>
-<h1>Flash Card Langues</h1>
+<header>
+<h1><svg width="36" height="38" viewBox="0 0 36 38" aria-hidden="true"><rect x="4" y="6" width="21" height="28" rx="4" fill="currentColor" opacity=".45" transform="rotate(-14 14 20)"/><g transform="rotate(10 21 18)"><rect x="11" y="3" width="22" height="29" rx="4" fill="currentColor"/><path d="M16 12h12m-12 5h8" stroke="white" stroke-width="2" stroke-linecap="round"/></g></svg>Flash Card Langues</h1>
+<button id="openAdd" class="primary">＋ Ajouter</button>
+</header>
+<div id="result" role="status"></div>
 <div class="row seg" id="langs" role="group" aria-label="Langue"></div>
-<div class="row">
-<label>Mode<select id="mode"></select></label>
+<div class="settings">
+<label>Thème<select id="mode"></select></label>
 <label>Sens<select id="dir"><option value="fr">Français → langue</option><option value="x">Langue → français</option></select></label>
 <label>Réponse<select id="kind"><option value="flip">Carte à retourner</option><option value="qcm">Choix multiple</option></select></label>
 </div>
+<div class="between">Série en cours <progress id="progress" aria-label="Cartes étudiées"></progress><span id="series"></span></div>
 <section id="card" aria-live="polite"></section>
 <div class="row big" id="actions"></div>
 <div id="boxes"></div>
-<details><summary>Voir la liste des mots</summary><div class="scroll"><table id="list"></table></div></details>
-<details id="addBox"><summary>Ajouter un mot</summary>
-<form id="add" class="row"><input id="afr" placeholder="Français" required maxlength="60" aria-label="Mot en français"><input id="aw" placeholder="Traduction" required maxlength="60" aria-label="Traduction"><button>Ajouter</button></form></details>
+<details id="vocab"><summary>Voir la liste des mots</summary><div class="scroll"><table id="list"></table></div></details>
+<dialog id="addBox" aria-labelledby="title">
+<form id="add">
+<div class="between"><h2 id="title"></h2><button type="button" id="close" aria-label="Fermer">×</button></div>
+<div class="row seg">
+<button type="button" id="single" aria-pressed="true">Un mot</button>
+<button type="button" id="many" aria-pressed="false">Une liste</button>
+</div>
+<label id="source">Français<input id="afr" maxlength="60" placeholder="Ex. montagne" autofocus></label>
+<label id="target"><span id="language"></span><input id="aw" maxlength="60"></label>
+<label id="group" hidden>Une paire par ligne, séparée par = ou une tabulation
+<textarea id="batch" rows="5" spellcheck="false" placeholder="Maison = Casa&#10;Montagne = Montaña"></textarea></label>
+<div id="report" role="status"></div>
+<div id="preview"></div>
+<button class="primary" id="submit" disabled>Ajouter</button>
+</form>
+</dialog>
 <p id="save"></p>
 </main>
 <script>
@@ -442,7 +520,7 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s)for(const l in LANGS)merg
 let col_=null,timers={},chain=Promise.resolve();
 const note=t=>$("#save").textContent=t;
 function save(l){
-  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){note("Sauvegarde locale impossible. Vérifiez le stockage du navigateur.")}
   if(!col_)return;
   clearTimeout(timers[l]);
   timers[l]=setTimeout(()=>{chain=chain.then(()=>col_.doc(l).set(JSON.parse(JSON.stringify(state[l])))).then(()=>note("Progression enregistrée sur votre compte."),()=>note("Enregistrement en ligne impossible, progression gardée dans ce navigateur."))},600);
@@ -485,13 +563,23 @@ function grade(ok){
 function say(t){const u=new SpeechSynthesisUtterance(t);u.lang=LANGS[lang].v;u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
 function render(){
   const card=$("#card"),act=$("#actions");card.textContent="";card.classList.toggle("tap",!!cur&&$("#kind").value==="flip");act.textContent="";stats();
+  card.insertAdjacentHTML("beforeend",`<svg viewBox="0 0 760 106" aria-hidden="true">
+    <circle cx="650" cy="50" r="31" fill="currentColor" opacity=".14"/>
+    <path d="M0 26L44 46 85 23 160 68 220 49 360 98 521 62 559 70 626 42 657 61 715 16 760 39V106H0Z" fill="currentColor" opacity=".08"/>
+    <path d="M0 57Q64 37 120 68T286 91Q484 106 593 75T760 61V106H0Z" fill="currentColor" opacity=".11"/>
+    <path d="M0 78Q62 61 175 91T498 101Q588 97 694 77L760 65V106H0Z" fill="currentColor" opacity=".15"/>
+    <path d="M94 14q6 -1 9 4q2 -5 9 -6m7 13q4 0 6 3q2 -4 6 -4" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".55"/>
+  </svg>`);
+  $("#series").textContent=done+" / "+total;
+  $("#progress").max=total||1;
+  $("#progress").value=done;
   if(!cur){
-    if(!total){card.append(el("div","Aucun mot ici pour l'instant. Ajoutez-en un avec « Ajouter un mot » plus bas."));return}
+    if(!total){card.append(el("div","Aucun mot ici pour l'instant. Ajoutez-en un avec « ＋ Ajouter »."));return}
     card.append(el("div","Série terminée","word"),el("div",`${right} sur ${total} du premier coup`));
     act.append(btn("Nouvelle série",start,"primary"));return;
   }
   const toX=$("#dir").value==="fr",qcm=$("#kind").value==="qcm";
-  card.append(el("div",`${cur.c} · ${done} / ${total} · ${LEVELS[state[lang].p[cur.id]?.[0]||0]}`,"meta"));
+  card.append(el("div",`${cur.c} · ${LEVELS[state[lang].p[cur.id]?.[0]||0]}`,"badge"));
   const q=el("div",toX?cur.fr:cur.w,"word");if(!toX)q.lang=lang;card.append(q);
   const listen=()=>{if("speechSynthesis"in window)card.append(btn("Écouter",()=>say(cur.w)))};
   if(!toX){if(cur.p)card.append(el("div",cur.p,"meta"));listen()}
@@ -530,6 +618,10 @@ function stats(){
   }
 }
 function setLang(l){
+  $("#result").textContent="";
+  $("#dir").options[0].textContent="Fr. → "+LANGS[l].n;
+  $("#dir").options[1].textContent=LANGS[l].n+" → Fr.";
+  if(lang!==l){form.reset();multiple=false;}
   lang=l;document.documentElement.dataset.lang=l;
   for(const b of $("#langs").children)b.setAttribute("aria-pressed",b.dataset.l===l);
   $("#aw").placeholder="En "+LANGS[l].n.toLowerCase();start();
@@ -537,10 +629,85 @@ function setLang(l){
 for(const[l,v]of Object.entries(LANGS)){const b=btn(v.n,()=>setLang(l));b.dataset.l=l;$("#langs").append(b)}
 for(const m of["Général","Verbes",...Object.keys(DATA),"Mes mots"])$("#mode").append(el("option",m));
 $("#mode").onchange=$("#dir").onchange=$("#kind").onchange=start;
-$("#add").onsubmit=e=>{
-  e.preventDefault();const fr=$("#afr").value.trim(),w=$("#aw").value.trim();if(!fr||!w)return;
-  state[lang].c["c"+Date.now()]={fr,w};save(lang);e.target.reset();
-  if($("#mode").value==="Mes mots")start();else stats();
+const dialog=$("#addBox"), form=$("#add");
+let multiple=false;
+const normalize=s=>s.normalize("NFC").trim().replace(/\s+/gu," ").toLowerCase();
+const pairKey=(fr,w)=>JSON.stringify([normalize(fr),normalize(w)]);
+function review(){
+  const known=new Set(words(lang).map(o=>pairKey(o.fr,o.w)));
+  const lines=multiple?$("#batch").value.split(/\r?\n/):[[$("#afr").value,$("#aw").value]];
+  const valid=[],preview=$("#preview");
+  let duplicates=0,errors=0;
+  preview.replaceChildren();
+  lines.forEach((line,i)=>{
+    if(multiple&&!line.trim())return;
+    const fields=(multiple?line.split(/[=\t]/):line).map(s=>s.trim());
+    const [fr,w]=fields;
+    let message="";
+    if(fields.length!==2||!fr||!w||fr.length>60||w.length>60){
+      if(!multiple)return;
+      errors++;
+      message="Paire invalide (60 caractères maximum par champ)";
+    }else if(known.has(pairKey(fr,w))){
+      duplicates++;
+      message="Déjà présent";
+    }else{
+      valid.push({fr,w});
+      known.add(pairKey(fr,w));
+    }
+    if(multiple||message)preview.append(el("div", (multiple?"Ligne "+(i+1)+" · ":"")+
+      (message||fr+" → "+w),message?"error":""));
+  });
+  $("#report").textContent=multiple&&$("#batch").value.trim()?
+    valid.length+" à ajouter · "+duplicates+" doublon"+(duplicates>1?"s":"")+" · "+errors+" erreur"+(errors>1?"s":""):"";
+  $("#submit").disabled=!valid.length||!!errors;
+  $("#submit").textContent=valid.length?"Ajouter "+valid.length+(valid.length>1?" cartes":" carte"):"Ajouter";
+  return valid;
+}
+function changeInput(batch){
+  multiple=batch;
+  $("#single").setAttribute("aria-pressed",!batch);
+  $("#many").setAttribute("aria-pressed",batch);
+  $("#source").hidden=$("#target").hidden=batch;
+  $("#group").hidden=!batch;
+  review();
+  $(batch?"#batch":"#afr").focus();
+}
+const examples={es:"Maison = Casa\nMontagne = Montaña",it:"Maison = Casa\nMontagne = Montagna",ru:"Maison = Дом\nMontagne = Гора"};
+$("#openAdd").onclick=()=>{
+  $("#title").textContent="Ajouter · "+LANGS[lang].n;
+  $("#language").textContent=LANGS[lang].n;
+  $("#batch").placeholder=examples[lang];
+  $("#result").textContent="";
+  dialog.showModal();
+  changeInput(multiple);
+};
+$("#close").onclick=()=>dialog.close();
+$("#single").onclick=()=>changeInput(false);
+$("#many").onclick=()=>changeInput(true);
+form.oninput=review;
+form.onsubmit=e=>{
+  e.preventDefault();
+  const valid=review();
+  if(!valid.length||$("#submit").disabled)return;
+  const collection=state[lang].c;
+  let id=Date.now();
+  for(const entry of valid){
+    while(Object.hasOwn(collection,"c"+id))id++;
+    collection["c"+id++]=entry;
+  }
+  save(lang);
+  if(multiple)$("#batch").value="";
+  else $("#afr").value=$("#aw").value="";
+  dialog.close();
+  if($("#mode").value==="Mes mots"&&!cur)start();
+  else stats();
+  const result=$("#result");
+  result.textContent=valid.length+(valid.length===1?" carte ajoutée":" cartes ajoutées")+" à « Mes mots » en "+LANGS[lang].n.toLowerCase()+". ";
+  result.append(btn("Voir mes mots",()=>{
+    $("#mode").value="Mes mots";start();
+    $("#vocab").open=true;$("#vocab").scrollIntoView();
+  }));
 };
 setLang("es");connect();
 </script>
